@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flappy Bird</title>
+<style>
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #70c5ce;
+}
+canvas {
+  display: block;
+  touch-action: none;
+}
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<script>
+
+/* ===== FULLSCREEN ===== */
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener("resize", resize);
+
+/* ===== AUDIO (SIMPLE & RELIABLE) ===== */
+const bgMusic = document.createElement("audio");
+bgMusic.src = "hi1.mp3";
+bgMusic.loop = true;
+bgMusic.preload = "auto";
+
+const crashSound = document.createElement("audio");
+crashSound.src = "hi.mp3";
+crashSound.preload = "auto";
+
+/* ===== IMAGE ===== */
+const birdImg = new Image();
+birdImg.src = "bird.png";
+
+/* ===== SETTINGS ===== */
+const gravity = 0.5;
+const jump = -9;
+const pipeSpeed = 2;
+const pipeGap = 220;
+const pipeFrequency = 140;
+
+let birdY = canvas.height / 2;
+let birdVelocity = 0;
+let pipes = [];
+let frame = 0;
+let score = 0;
+let started = false;
+let gameOver = false;
+
+function birdX() {
+  return canvas.width * 0.2;
+}
+
+/* ===== INPUT ===== */
+canvas.addEventListener("touchstart", startGame);
+canvas.addEventListener("click", startGame);
+document.addEventListener("keydown", e => {
+  if (e.code === "Space") startGame();
+});
+
+function startGame() {
+
+  if (!started) {
+    started = true;
+
+    // 🔥 Start music directly in user action
+    bgMusic.currentTime = 0;
+    bgMusic.play();
+  }
+
+  if (gameOver) {
+    restartGame();
+    bgMusic.currentTime = 0;
+    bgMusic.play();
+    return;
+  }
+
+  birdVelocity = jump;
+}
+
+/* ===== RESTART ===== */
+function restartGame() {
+  pipes = [];
+  score = 0;
+  birdY = canvas.height / 2;
+  birdVelocity = 0;
+  frame = 0;
+  gameOver = false;
+}
+
+/* ===== DRAW ===== */
+function drawBird(x = birdX(), y = birdY - 20, size = 40) {
+  ctx.drawImage(birdImg, x, y, size, size);
+}
+
+function updatePipes() {
+  if (frame % pipeFrequency === 0) {
+    const top = Math.random() * (canvas.height - 300) + 50;
+    pipes.push({
+      x: canvas.width,
+      top: top,
+      bottom: top + pipeGap,
+      passed: false
+    });
+  }
+
+  pipes.forEach(p => {
+    p.x -= pipeSpeed;
+
+    if (!p.passed && p.x < birdX()) {
+      score++;
+      p.passed = true;
+    }
+
+    if (
+      birdX() + 35 > p.x &&
+      birdX() < p.x + 60 &&
+      (birdY - 20 < p.top || birdY + 20 > p.bottom)
+    ) {
+      endGame();
+    }
+  });
+
+  pipes = pipes.filter(p => p.x > -60);
+}
+
+function drawPipes() {
+  ctx.fillStyle = "green";
+  pipes.forEach(p => {
+    ctx.fillRect(p.x, 0, 60, p.top);
+    ctx.fillRect(p.x, p.bottom, 60, canvas.height);
+  });
+}
+
+/* ===== GAME OVER ===== */
+function endGame() {
+  if (!gameOver) {
+    gameOver = true;
+    bgMusic.pause();
+    crashSound.currentTime = 0;
+    crashSound.play();
+  }
+}
+
+/* ===== LOOP ===== */
+function gameLoop() {
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (started && !gameOver) {
+    birdVelocity += gravity;
+    birdY += birdVelocity;
+
+    if (birdY > canvas.height || birdY < 0) {
+      endGame();
+    }
+
+    updatePipes();
+    drawPipes();
+    drawBird();
+
+    ctx.fillStyle = "white";
+    ctx.font = "30px Arial";
+    ctx.fillText(score, canvas.width/2 - 10, 60);
+  }
+
+  if (gameOver) {
+    drawPipes();
+    drawBird(canvas.width/2 - 30, 150, 60);
+
+    ctx.fillStyle = "red";
+    ctx.font = "40px Arial";
+    ctx.fillText("GAME OVER", canvas.width/2 - 120, 260);
+
+    ctx.font = "20px Arial";
+    ctx.fillText("Tap to Restart", canvas.width/2 - 80, 300);
+  }
+
+  frame++;
+  requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+
+</script>
+</body>
+</html>
